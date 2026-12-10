@@ -1,0 +1,38 @@
+name: Release Bender
+on:
+  push:
+    branches: [main]
+    paths: [RELEASE_VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch this revision
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > "$RUNNER_TEMP/bender-source.tar.gz"
+          tar --extract --gzip --file "$RUNNER_TEMP/bender-source.tar.gz" --directory "$GITHUB_WORKSPACE" --strip-components=1
+      - name: Verify and package
+        run: |
+          python3 -B -m bender.cost_guard ci
+          node --check bender/static/app.js
+          node --check bender/browser.mjs
+          curl -fsS --proto '=https' --max-time 100 https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip --output "$RUNNER_TEMP/bender-node.zip"
+          python3 -B scripts/package_release.py --node-dist "$RUNNER_TEMP/bender-node.zip" --out "$RUNNER_TEMP/bender-release"
+      - name: Publish version
+        run: |
+          version="$(cat RELEASE_VERSION)"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Version v$version already exists. Release left intact."
+            exit 0
+          fi
+          gh release create "v$version" "$RUNNER_TEMP/bender-release/"* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Bender Recipe Studio $version" --notes-file CHANGELOG.md

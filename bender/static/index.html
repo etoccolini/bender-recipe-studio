@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17291f">
+  <title>Bender Recipe Studio</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><img src="/icon-192.png" width="38" height="38" alt=""><span>Bender <small>Recipe Studio</small></span></div>
+    <nav aria-label="Sezioni">
+      <button data-view="library" aria-current="page">Ricettario</button>
+      <button data-view="import">Importa</button>
+      <button data-view="shopping">Spesa <span id="shopping-count" hidden></span></button>
+    </nav>
+    <button id="backup-button" class="outline">Backup</button>
+  </header>
+  <main>
+    <section id="library-view" aria-labelledby="library-title">
+      <header class="hero">
+        <div><p class="eyebrow">Monsieur Cuisine Smart</p><h1 id="library-title">Il tuo ricettario</h1></div>
+        <div class="actions"><button id="new-recipe" class="primary">Nuova ricetta</button><button data-view="import">Importa</button></div>
+      </header>
+      <div class="filter">
+        <label>Cerca<input id="search" type="search" placeholder="Ricetta o ingrediente"></label>
+        <label>Categoria<select id="category-filter"><option value="">Tutte</option></select></label>
+        <label class="check"><input id="favorite-filter" type="checkbox"> Solo preferiti</label>
+      </div>
+      <p id="library-status" class="quiet" role="status"></p>
+      <div id="recipe-list" class="recipe-list"></div>
+      <div id="pagination" class="actions" hidden><button id="previous-page">Precedente</button><button id="next-page">Successiva</button></div>
+    </section>
+    <section id="editor-view" aria-labelledby="editor-heading" hidden>
+      <div class="toolbar"><button data-view="library">‹ Ricettario</button><div class="actions"><button id="validate">Verifica</button><button id="save" class="primary">Salva</button></div></div>
+      <div class="editor-layout">
+        <form id="editor">
+          <h1 id="editor-heading">Ricetta</h1>
+          <div class="panel">
+            <label>Titolo<input id="title" maxlength="120" required></label>
+            <label>Descrizione<textarea id="description" rows="3" maxlength="2000"></textarea></label>
+            <div class="fields">
+              <label>Lingua<select id="locale"></select></label>
+              <label>Difficoltà<select id="complexity"></select></label>
+              <label>Categorie locali<input id="categories" placeholder="Secondi, Cena"></label>
+              <label class="check"><input id="favorite" type="checkbox"> Preferita</label>
+            </div>
+          </div>
+          <div class="panel"><h2>Valori per porzione</h2><div id="nutrient-fields"></div></div>
+          <div class="panel">
+            <div class="section-title"><h2>Ingredienti</h2><button type="button" id="add-group">Aggiungi gruppo</button></div>
+            <div id="groups"></div>
+          </div>
+          <div class="panel">
+            <div class="section-title"><h2>Passaggi</h2><button type="button" id="add-step">Aggiungi passaggio</button></div>
+            <div id="steps"></div>
+          </div>
+        </form>
+        <aside>
+          <div class="panel sticky">
+            <h2>Porzioni</h2>
+            <div class="fields">
+              <label>Numero<input id="portions" type="number" min="1" max="100" required></label>
+              <label>Unità<input id="serving-unit" maxlength="30" required></label>
+              <label>Preparazione (min)<input id="prep" type="number" min="1" required></label>
+              <label>Tempo totale (min)<input id="ready" type="number" min="1" required></label>
+            </div>
+            <div class="fields scale"><label>Adatta a<input id="target-portions" type="number" min="1" max="100" required></label><button id="scale">Ricalcola</button></div>
+            <hr>
+            <h2>Trasferisci</h2>
+            <button id="export" class="wide">Esporta JSON</button>
+            <button id="transfer" class="wide primary">Invia a Bender</button>
+            <p id="transfer-hint" class="quiet" hidden>Apri lo Studio sul computer con il browser Lidl per l’invio diretto. Puoi usare il JSON esportato con il caricatore locale.</p>
+            <button id="delete" class="wide danger" hidden>Elimina dal ricettario</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="import-view" aria-labelledby="import-title" hidden>
+      <header class="hero"><div><p class="eyebrow">Ricettario</p><h1 id="import-title">Importa ricetta</h1></div></header>
+      <div class="panel import-panel">
+        <label>Formato<select id="import-kind"><option value="text">JSON, Markdown o testo</option><option value="url">URL della ricetta</option></select></label>
+        <label id="import-text-label">Ricetta<textarea id="import-text" rows="12" placeholder="Incolla il JSON prodotto da ChatGPT o il testo con le sezioni Ingredienti e Preparazione."></textarea></label>
+        <label id="import-url-label" hidden>URL HTTPS<input id="import-url" type="url" placeholder="https://"></label>
+        <div class="actions"><button id="import-submit" class="primary">Apri nell’editor</button><button id="import-file">Apri file</button><button id="import-demo">Carica esempio Chili</button></div>
+        <input id="recipe-file" type="file" accept=".json,.md,.txt" hidden>
+      </div>
+    </section>
+    <section id="shopping-view" aria-labelledby="shopping-title" hidden>
+      <header class="hero"><div><p class="eyebrow">Ingredienti</p><h1 id="shopping-title">Lista della spesa</h1></div><div class="actions"><button id="copy-shopping">Copia</button><button id="download-shopping" class="primary">Scarica</button></div></header>
+      <div class="panel"><div id="shopping-recipes" class="actions"></div><label class="check"><input id="include-optional" type="checkbox"> Includi ingredienti facoltativi</label><ul id="shopping-list"></ul></div>
+    </section>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+  </main>
+  <dialog id="backup-dialog">
+    <form method="dialog" class="section-title"><h2>Backup ricettario</h2><button aria-label="Chiudi">×</button></form>
+    <p>Il backup include ricette, categorie e preferiti. Il ripristino aggiunge le ricette che mancano.</p>
+    <div class="actions"><button id="backup-download" class="primary">Scarica backup</button><button id="backup-restore">Ripristina da file</button></div>
+    <input id="backup-file" type="file" accept=".json" hidden>
+  </dialog>
+  <dialog id="transfer-dialog">
+    <form method="dialog" class="section-title"><h2>Invio privato a Bender</h2><button aria-label="Chiudi">×</button></form>
+    <p id="transfer-status" role="status"></p>
+    <div class="actions"><button id="continue-transfer" class="primary" hidden>Ho aperto l’editor Lidl</button><button id="transfer-export">Scarica JSON</button></div>
+  </dialog>
+</body>
+</html>

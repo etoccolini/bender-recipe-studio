@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.bender/
+*.sqlite*
+*.db
+.env*
+runtime/
+outputs/

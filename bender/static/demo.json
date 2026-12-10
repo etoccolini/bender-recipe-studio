@@ -1,0 +1,228 @@
+{
+  "title": "Chili con carne gourmet",
+  "description": "Chili per due con manzo ben rosolato, chipotle, fagioli rossi e un tocco di cacao. Il boccale si riusa dal trito alla cottura. Una padella dà al manzo una crosta più intensa mentre Bender cuoce il soffritto. Stima per porzione con manzo al 10% di grassi e senza contorno.",
+  "settings": {
+    "locale": "it-IT",
+    "complexityId": 100
+  },
+  "status": "private-publish",
+  "categoryIds": [
+    260
+  ],
+  "servingSize": {
+    "amount": 2,
+    "unit": "porzioni",
+    "preparationTime": 15,
+    "readyInTime": 50,
+    "ingredientGroups": [
+      {
+        "name": "Chili",
+        "ingredients": [
+          {
+            "name": "Manzo macinato",
+            "amount": 250,
+            "unit": "g"
+          },
+          {
+            "name": "Cipolla rossa",
+            "amount": 80,
+            "unit": "g"
+          },
+          {
+            "name": "Aglio",
+            "amount": 1,
+            "unit": "spicchio"
+          },
+          {
+            "name": "Olio extravergine di oliva",
+            "amount": 20,
+            "unit": "g"
+          },
+          {
+            "name": "Peperone rosso a cubetti",
+            "amount": 120,
+            "unit": "g"
+          },
+          {
+            "name": "Concentrato di pomodoro",
+            "amount": 15,
+            "unit": "g"
+          },
+          {
+            "name": "Pomodori pelati schiacciati",
+            "amount": 300,
+            "unit": "g"
+          },
+          {
+            "name": "Fagioli rossi cotti e scolati",
+            "amount": 180,
+            "unit": "g"
+          },
+          {
+            "name": "Brodo di manzo",
+            "amount": 70,
+            "unit": "ml"
+          },
+          {
+            "name": "Cumino macinato",
+            "amount": 1,
+            "unit": "cucchiaino"
+          },
+          {
+            "name": "Paprica affumicata",
+            "amount": 1,
+            "unit": "cucchiaino"
+          },
+          {
+            "name": "Chipotle in adobo",
+            "amount": "½",
+            "unit": "cucchiaino"
+          },
+          {
+            "name": "Cacao amaro",
+            "amount": "½",
+            "unit": "cucchiaino"
+          },
+          {
+            "name": "Sale e pepe",
+            "amount": "q.b.",
+            "unit": ""
+          }
+        ]
+      },
+      {
+        "name": "Per servire",
+        "ingredients": [
+          {
+            "name": "Lime",
+            "amount": "½",
+            "unit": ""
+          },
+          {
+            "name": "Coriandolo fresco",
+            "amount": "q.b.",
+            "unit": "",
+            "isOptional": true
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "title": "Pesa la cipolla",
+        "description": "Metti nel boccale 80 g di cipolla a pezzi e aggiungi l’aglio.",
+        "mode": {
+          "type": "scale",
+          "grams": 80
+        }
+      },
+      {
+        "title": "Trita cipolla e aglio",
+        "mode": {
+          "type": "manualCooking",
+          "temperature": 0,
+          "minutes": 0,
+          "seconds": 6,
+          "speed": 6,
+          "rotationDirection": "right"
+        },
+        "bowlMl": 200
+      },
+      {
+        "title": "Aggiungi olio e peperone",
+        "description": "Raccogli il trito sul fondo e aggiungi 10 g di olio e il peperone. Nel frattempo rosola il manzo in padella con l’olio rimasto, a fiamma alta, poi unisci concentrato, cumino, paprica e chipotle.",
+        "mode": {
+          "type": "none"
+        },
+        "bowlAction": "riutilizzo"
+      },
+      {
+        "title": "Rosola il soffritto",
+        "mode": {
+          "type": "roast",
+          "temperature": 120,
+          "minutes": 7,
+          "seconds": 0
+        },
+        "bowlMl": 450,
+        "loadGrams": 220
+      },
+      {
+        "title": "Unisci il manzo e i pomodori",
+        "description": "Sfuma la padella con il brodo. Trasferisci tutto nel boccale con pomodori e cacao. Per maneggiare il cibo cotto usa utensili puliti e lava quelli a contatto con la carne cruda.",
+        "mode": {
+          "type": "none"
+        }
+      },
+      {
+        "title": "Cuoci il chili con rotazione antioraria",
+        "mode": {
+          "type": "manualCooking",
+          "temperature": 100,
+          "minutes": 24,
+          "seconds": 0,
+          "speed": 1,
+          "rotationDirection": "left"
+        },
+        "bowlMl": 1250
+      },
+      {
+        "title": "Pesa i fagioli",
+        "description": "Aggiungi i fagioli già cotti e scolati.",
+        "mode": {
+          "type": "scale",
+          "grams": 180
+        }
+      },
+      {
+        "title": "Amalgama i fagioli al chili",
+        "mode": {
+          "type": "manualCooking",
+          "temperature": 95,
+          "minutes": 6,
+          "seconds": 0,
+          "speed": 1,
+          "rotationDirection": "left"
+        },
+        "bowlMl": 1500
+      },
+      {
+        "title": "Verifica la cottura e servi",
+        "description": "Verifica con un termometro che il manzo macinato abbia raggiunto almeno 71,1 °C al cuore. Prosegui la cottura se necessario. Regola il sale e servi con lime e coriandolo.",
+        "mode": {
+          "type": "none"
+        }
+      },
+      {
+        "title": "Lava il boccale dopo il servizio",
+        "description": "A boccale vuoto e raffreddato, lava boccale, coperchio e gruppo lame secondo il manuale del robot.",
+        "mode": {
+          "type": "none"
+        },
+        "bowlAction": "lavaggio"
+      }
+    ]
+  },
+  "nutrients": [
+    {
+      "name": "calories",
+      "unit": "kCal",
+      "amount": 510
+    },
+    {
+      "name": "protein",
+      "unit": "g",
+      "amount": 36
+    },
+    {
+      "name": "carbohydrate",
+      "unit": "g",
+      "amount": 38
+    },
+    {
+      "name": "fat",
+      "unit": "g",
+      "amount": 24
+    }
+  ]
+}
