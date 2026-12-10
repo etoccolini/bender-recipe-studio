@@ -1,4 +1,4 @@
-const CACHE = "bender-studio-shell-1";
+const CACHE = "bender-studio-shell-2";
 const ASSETS = ["/", "/app.css", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", event => {

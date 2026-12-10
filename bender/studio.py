@@ -1,6 +1,7 @@
 """Single-user Studio, loopback HTTP and optional desktop browser transfer."""
 import argparse
 import base64
+from contextlib import nullcontext
 import hmac
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +21,7 @@ from .importer import fetch_recipe, import_text
 from .library import Conflict, Library, scale_recipe, shopping, skynet_ingredients
 from .recipe import EDIT_PATHS, LOCALES, TEMPERATURES, TIME_MODES, InvalidRecipe, compile_recipe, integer, obj, sequence
 from .upload import UploadError, Vendor, sync
+from .web_display import BROWSER_PATH, check_gateway, remote_display
 
 log = logging.getLogger("bender.studio")
 VERSION = "0.1.0"
@@ -39,23 +41,27 @@ MAX_BACKUP = 16 * 1024 * 1024
 
 
 class Transfer:
-    def __init__(self, path, browser):
+    def __init__(self, path, browser, web_directory=None):
         self.path = path
         self.browser = browser
+        self.web_directory = web_directory
         self.lock = Lock()
         self.status = {"phase": "idle"}
         self.action = Event()
 
     def get(self):
         with self.lock:
-            return dict(self.status)
+            result = dict(self.status)
+            if self.web_directory is not None and result["phase"] == "login":
+                result["browserPath"] = BROWSER_PATH
+            return result
 
     def start(self, recipe):
         payload, warnings = compile_recipe(recipe)
         if warnings:
             raise InvalidRecipe("Compila i carichi del boccale prima di trasferire. " + " ".join(warnings))
         with self.lock:
-            if self.status["phase"] in {"opening", "login", "sending"}:
+            if self.status["phase"] in {"opening", "login", "sending", "cancelling"}:
                 raise Conflict("Un trasferimento è già in corso.")
             self.action.clear()
             self.status = {"id": uuid4().hex, "phase": "opening"}
@@ -70,6 +76,14 @@ class Transfer:
             self.action.set()
             return dict(self.status)
 
+    def cancel(self, transfer_id):
+        with self.lock:
+            if self.status.get("id") != transfer_id or self.status["phase"] != "login":
+                raise Conflict("Si può annullare solo prima dell’invio.")
+            self.status["phase"] = "cancelling"
+            self.action.set()
+            return dict(self.status)
+
     def update(self, phase, **fields):
         with self.lock:
             self.status.update(phase=phase, **fields)
@@ -77,12 +91,25 @@ class Transfer:
     def run(self, payload):
         try:
             locale = payload["languageLocale"]
-            with browser_session(self.browser, self.path, locale) as request:
-                self.update("login", languagePath=EDIT_PATHS.get(locale, "create-recipe"))
-                if not self.action.wait(600):
-                    raise UploadError("Tempo di autenticazione terminato.")
-                receipt = sync(Vendor(request, locale), payload, self.path, apply=True)
-            self.update("complete", receipt=receipt)
+            display = (remote_display(self.web_directory) if self.web_directory is not None
+                       else nullcontext((None, lambda: None)))
+            cancelled = False
+            with display as (env, disconnect):
+                with browser_session(self.browser, self.path, locale, env=env) as request:
+                    self.update("login", languagePath=EDIT_PATHS.get(locale, "create-recipe"))
+                    if not self.action.wait(600):
+                        raise UploadError("Tempo di autenticazione terminato.")
+                    cancelled = self.get()["phase"] == "cancelling"
+                    # Revoke existing remote browser connections before vendor writes.
+                    disconnect()
+                    if not cancelled:
+                        receipt = sync(Vendor(request, locale), payload, self.path, apply=True)
+            if cancelled:
+                self.update("cancelled")
+            elif receipt.get("verified") is True and receipt.get("status") == "private-publish":
+                self.update("complete", receipt=receipt)
+            else:
+                raise UploadError("Il salvataggio privato non è stato verificato.")
         except (UploadError, InvalidRecipe) as error:
             self.update("error", error=str(error))
         except (OSError, ValueError, sqlite3.Error):
@@ -235,7 +262,8 @@ class Handler(BaseHTTPRequestHandler):
         route = "/".join(resource)
         if method == "GET" and route == "status":
             return self.json(200, {"status": "ok", "version": VERSION,
-                                   "desktopTransfer": self.server.transfer is not None})
+                                   "desktopTransfer": self.server.transfer is not None and self.server.transfer.web_directory is None,
+                                   "webTransfer": self.server.transfer is not None and self.server.transfer.web_directory is not None})
         if method == "GET" and route == "profile":
             return self.json(200, profile())
         if route == "recipes":
@@ -297,6 +325,13 @@ class Handler(BaseHTTPRequestHandler):
         if route == "backup/restore" and method == "POST":
             return self.json(200, library.restore(self.body(MAX_BACKUP)))
         transfer = self.server.transfer
+        if route == "transfers/browser-auth" and method == "GET":
+            # Never grant this gate to loopback callers or integration Bearer tokens.
+            remote = self.server.origin and self.headers.get("Host") == urlsplit(self.server.origin).netloc
+            allowed = (remote and transfer and transfer.web_directory is not None
+                       and transfer.get()["phase"] == "login"
+                       and self.headers.get("Authorization", "").startswith("Basic "))
+            return self.json(200 if allowed else 403, {"allowed": bool(allowed)})
         if transfer and route == "transfers":
             if method == "GET":
                 return self.json(200, transfer.get())
@@ -305,6 +340,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(202, transfer.start(library.get(data["id"])["recipe"]))
         if transfer and route == "transfers/continue" and method == "POST":
             return self.json(202, transfer.resume(obj(self.body(), ("id",))["id"]))
+        if transfer and route == "transfers/cancel" and method == "POST":
+            return self.json(202, transfer.cancel(obj(self.body(), ("id",))["id"]))
         return self.json(404, {"error": "Endpoint inesistente."})
 
 
@@ -315,6 +352,7 @@ def main():
     parser.add_argument("--token-file", type=Path)
     parser.add_argument("--origin", help="Origine HTTPS privata gestita dal reverse proxy")
     parser.add_argument("--desktop-transfer", action="store_true")
+    parser.add_argument("--web-transfer-dir", type=Path, help="Gateway Unix privato del browser remoto (Linux)")
     parser.add_argument("--open", action="store_true", help="Apri lo Studio nel browser locale")
     parser.add_argument("--browser")
     args = parser.parse_args()
@@ -333,11 +371,19 @@ def main():
             parser.error("--origin richiede un’origine HTTPS senza percorso e --token-file.")
     if not 1 <= args.port <= 65535:
         parser.error("Porta non valida.")
-    if args.desktop_transfer and args.origin:
-        parser.error("Il trasferimento con browser è disponibile solo sul desktop locale.")
+    if args.desktop_transfer and (args.origin or args.web_transfer_dir):
+        parser.error("Il trasferimento desktop è riservato al loopback locale.")
+    if args.web_transfer_dir:
+        if not args.origin or not token:
+            parser.error("Il trasferimento web richiede un’origine HTTPS privata e un token.")
+        try:
+            check_gateway(args.web_transfer_dir)
+        except (OSError, UploadError) as error:
+            parser.error(str(error))
     verify()
     directory = private_directory(args.state_dir)
-    transfer = Transfer(directory, find_browser(args.browser)) if args.desktop_transfer else None
+    transfer = (Transfer(directory, find_browser(args.browser), args.web_transfer_dir)
+                if args.desktop_transfer or args.web_transfer_dir else None)
     with StudioServer(("127.0.0.1", args.port), Library(directory), token, args.origin, transfer) as server:
         log.info("Studio pronto su http://127.0.0.1:%s", args.port)
         if args.open:

@@ -111,13 +111,13 @@ def read_browser(process):
 
 
 @contextmanager
-def browser_session(binary, directory, locale):
+def browser_session(binary, directory, locale, env=None):
     node = find_node()
     profile = private_directory(directory / "profile")
     argv = [node, str(Path(__file__).with_name("browser.mjs")), binary, str(profile),
             locale, EDIT_PATHS.get(locale, "create-recipe")]
     with subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8") as process:
+                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8", env=env) as process:
         try:
             if read_browser(process).get("ready") is not True:
                 raise UploadError(MESSAGES["browser_start_failed"])

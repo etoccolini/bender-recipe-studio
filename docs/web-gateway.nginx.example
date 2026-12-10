@@ -1,0 +1,51 @@
+# TEMPLATE: not automatically installed. Replace placeholder host, origin and ports
+# with the existing private deployment's actual settings. nginx must support
+# auth_request; serve only via private Tailscale HTTPS, never Funnel.
+server {
+    listen 127.0.0.1:8735;
+    server_name STUDIO_PRIVATE_HOST;
+    client_max_body_size 16m;
+
+    location = /_bender_browser_auth {
+        internal;
+        proxy_pass http://127.0.0.1:8734/api/v1/transfers/browser-auth;
+        proxy_method GET;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization $http_authorization;
+        access_log off;
+    }
+    location = /browser/websockify {
+        # Replace STUDIO_PRIVATE_ORIGIN with exact https origin including port.
+        if ($http_origin != "STUDIO_PRIVATE_ORIGIN") { return 403; }
+        auth_request /_bender_browser_auth;
+        proxy_pass http://unix:/run/bender-web/bridge.sock:/websockify;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization "";
+        proxy_set_header Cookie "";
+        proxy_buffering off;
+        proxy_read_timeout 610s;
+        proxy_send_timeout 30s;
+        access_log off;
+    }
+    location ^~ /browser/ {
+        auth_request /_bender_browser_auth;
+        alias /usr/share/novnc/;
+        autoindex off;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy no-referrer always;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:8734;
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Origin $http_origin;
+        proxy_read_timeout 20s;
+    }
+}
