@@ -10,7 +10,9 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = {"bender/browser.mjs", "bender/upload.py", "bender/__main__.py",
-           "bender/studio.py", "bender/importer.py", "bender/static/app.js", "bender/static/sw.js"}
+           "bender/studio.py", "bender/importer.py", "bender/static/app.js", "bender/static/sw.js",
+           "bender/web_display.py"}
+OPTIONAL_WEB_PACKAGES = ["nginx", "novnc", "tigervnc-standalone-server", "websockify", "x11-utils", "xauth"]
 NODE_IMPORTS = {"node:child_process", "node:crypto", "node:readline", "node:string_decoder"}
 MONSIEUR_ORIGIN = "https://www.monsieur-cuisine.com"
 PORTABLE_NODE = Path("runtime/win-x64/node.exe")
@@ -40,6 +42,7 @@ def verify():
     policy = json.loads((ROOT / "cost-policy.json").read_text(encoding="utf-8"))
     if (type(policy.get("budget_eur")) is not int or policy["budget_eur"] != 0
             or policy.get("dependencies") != {}
+            or policy.get("optional_web_system_packages") != OPTIONAL_WEB_PACKAGES
             or policy.get("runtime_origins") != [MONSIEUR_ORIGIN]
             or set(policy.get("reviewed_files", {})) != EFFECTS):
         raise ValueError("Politica di spesa Bender non valida.")

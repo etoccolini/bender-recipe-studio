@@ -1,4 +1,5 @@
 from copy import deepcopy
+import base64
 from http.client import HTTPConnection
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import patch
 from bender.importer import import_text, parse_recipe_page, target
 from bender.library import Conflict, Library, scale_recipe, shopping, skynet_ingredients
 from bender.recipe import InvalidRecipe
-from bender.studio import StudioServer
+from bender.studio import StudioServer, Transfer
 
 FIXTURE = Path(__file__).resolve().parents[1] / "bender" / "static" / "demo.json"
 
@@ -147,6 +148,27 @@ class StudioHttpTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/v1/transfers", headers=bearer)[0], 403)
         backup = self.call("GET", "/api/v1/backup")[1]
         self.assertEqual(self.call("POST", "/api/v1/backup/restore", backup, local)[1]["duplicates"], 1)
+
+    def test_remote_browser_gate_requires_owner_and_active_login(self):
+        self.server.origin = "https://studio.example"
+        self.server.transfer = Transfer(Path("/tmp"), "unused", Path("/run/bender-web"))
+        self.server.transfer.status = {"phase": "login", "id": "test"}
+        path = "/api/v1/transfers/browser-auth"
+        basic = "Basic " + base64.b64encode(("bender:" + self.token).encode()).decode()
+        remote = {"Host": "studio.example", "Authorization": basic}
+        self.assertEqual(self.call("GET", path)[0], 403)
+        self.assertEqual(self.call("GET", path, headers={"Host": "studio.example"})[0], 401)
+        self.assertEqual(self.call("GET", path, headers={"Host": "studio.example", "Authorization": "Bearer " + self.token})[0], 403)
+        self.assertEqual(self.call("GET", path, headers=remote)[0], 200)
+        status = self.call("GET", "/api/v1/status", headers=remote)[1]
+        self.assertTrue(status["webTransfer"])
+        self.assertFalse(status["desktopTransfer"])
+        self.assertTrue(self.call("GET", "/api/v1/transfers", headers=remote)[1]["browserPath"].startswith("/browser/"))
+        self.assertEqual(self.call("POST", "/api/v1/transfers/cancel", {"id": "test"}, remote)[0], 403)
+        self.assertEqual(self.call("POST", "/api/v1/transfers/cancel", {"id": "test"}, dict(remote, Origin="https://studio.example"))[0], 202)
+        self.assertEqual(self.call("GET", path, headers=remote)[0], 403)
+        self.assertNotIn("browserPath", self.server.transfer.get())
+        self.assertEqual(self.call("POST", "/api/v1/transfers/continue", {"id": "test"}, dict(remote, Origin="https://studio.example"))[0], 409)
 
 
 if __name__ == "__main__":

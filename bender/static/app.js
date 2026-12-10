@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const state = {profile: null, desktop: false, record: null, page: 1, total: 0, selected: new Map(), shopping: []};
+const state = {profile: null, desktop: false, web: false, record: null, page: 1, total: 0, selected: new Map(), shopping: []};
 const MODE_LABELS = {
   none: "Istruzione manuale", manualCooking: "Cottura adattata", scale: "Bilancia", turbo: "Turbo",
   roast: "Rosolatura", solidDoughKnead: "Impasto duro", softDoughKnead: "Impasto morbido",
@@ -379,23 +379,37 @@ function newRecipe() {
 
 async function updateTransfer() {
   const transfer = await api("transfers");
-  const labels = {opening: "Apro il browser.", login: "Accedi a Lidl nel browser aperto e torna all’editor ufficiale.",
-    sending: "Carico e rileggo la ricetta privata.", complete: "Ricetta privata verificata nell’account."};
+  const labels = {opening: "Apro il browser.", login: state.web ?
+    "Apri il browser Lidl privato, accedi e torna all’editor ufficiale; poi torna a questa scheda per confermare." :
+    "Accedi a Lidl nel browser aperto e torna all’editor ufficiale.",
+    sending: "Carico e rileggo la ricetta privata.", complete: "Ricetta privata verificata nell’account.",
+    cancelling: "Chiudo il browser senza inviare.", cancelled: "Invio annullato."};
   $("transfer-status").textContent = transfer.error || labels[transfer.phase] || "";
   $("continue-transfer").hidden = transfer.phase !== "login";
   $("continue-transfer").dataset.transferId = transfer.id || "";
-  if (["opening", "login", "sending"].includes(transfer.phase)) {
+  $("cancel-transfer").hidden = transfer.phase !== "login";
+  $("cancel-transfer").dataset.transferId = transfer.id || "";
+  const browser = $("open-vendor-browser");
+  browser.hidden = !(state.web && transfer.phase === "login" && transfer.browserPath);
+  if (!browser.hidden && transfer.browserPath.startsWith("/browser/vnc.html#")) browser.href = transfer.browserPath;
+  if (["opening", "login", "sending", "cancelling"].includes(transfer.phase)) {
     transferTimer = setTimeout(safe(updateTransfer), 1300);
   }
 }
 
 async function startTransfer() {
   $("transfer-dialog").showModal();
-  if (!state.desktop) {
+  if (!state.desktop && !state.web) {
     $("transfer-status").textContent = "Esporta il JSON e aprilo con il caricatore locale sul computer dove accedi a Lidl.";
     return;
   }
   try {
+    const active = await api("transfers");
+    if (["opening", "login", "sending", "cancelling"].includes(active.phase)) {
+      clearTimeout(transferTimer);
+      await updateTransfer();
+      return;
+    }
     const record = await save();
     await api("transfers", "POST", {id: record.id});
     clearTimeout(transferTimer);
@@ -410,8 +424,11 @@ function listen(id, action, event = "click") {
 }
 
 async function initialize() {
-  [state.profile, state.desktop] = await Promise.all([api("profile"), api("status").then(value => value.desktopTransfer)]);
-  $("transfer-hint").hidden = state.desktop;
+  const [profile, status] = await Promise.all([api("profile"), api("status")]);
+  state.profile = profile;
+  state.desktop = status.desktopTransfer === true;
+  state.web = status.webTransfer === true;
+  $("transfer-hint").hidden = state.desktop || state.web;
   for (const node of document.querySelectorAll("[data-view]")) node.addEventListener("click", safe(() => openView(node.dataset.view)));
 
   listen("new-recipe", newRecipe);
@@ -424,6 +441,11 @@ async function initialize() {
   listen("transfer", startTransfer);
   listen("continue-transfer", async () => {
     await api("transfers/continue", "POST", {id: $("continue-transfer").dataset.transferId});
+    clearTimeout(transferTimer);
+    await updateTransfer();
+  });
+  listen("cancel-transfer", async () => {
+    await api("transfers/cancel", "POST", {id: $("cancel-transfer").dataset.transferId});
     clearTimeout(transferTimer);
     await updateTransfer();
   });

@@ -5,17 +5,26 @@
     "https://www.monsieur-cuisine.com"
   ],
   "reviewed_files": {
-    "bender/__main__.py": "23796b298a7a1ed8e46e6425ded8345c839ba2570cd63735075897173fb4d10e",
+    "bender/__main__.py": "b16b53eb0907698e3b73574fcee4970eef5d4805c5ba933a780a5e4291b9c760",
     "bender/browser.mjs": "44ab17d6d6dec15c61867bc00bb370e09e41ab13428245cb9c37be6d745dc4b3",
     "bender/importer.py": "cfa3f42809b2e5c37f891461092503a036d3949a248f03c80c9702504a682148",
-    "bender/static/app.js": "200208a38ec06400ed3aa1b20038ed2ca52f7f35fcab972f2edb6c6e184ceb63",
-    "bender/static/sw.js": "cde1e1fd6f16cc90189c3f9cd8a77e987f5f8f51acd9566431bc3c13c7eb1c2a",
-    "bender/studio.py": "6c6ba46d5716e061e10366b67dfc883a3eb54e06a68367427db646548f70d142",
-    "bender/upload.py": "8605c32f1eb219f7573555f523363f08ee3ee8b8694cfe611dee687a239d4225"
+    "bender/static/app.js": "5baa0e07c95f25d716ca1d21b014a0e7671d0c6ed3e3a4197775767069248781",
+    "bender/static/sw.js": "f87f52e8056fc0ff1b328928ec7407fdd6a6474080dc0b991dd261941f75d89a",
+    "bender/studio.py": "c65408b69a4d9fdab472248a36029a23bca09d930855b4b22355ff07eb298dc1",
+    "bender/upload.py": "8605c32f1eb219f7573555f523363f08ee3ee8b8694cfe611dee687a239d4225",
+    "bender/web_display.py": "46e82a30352cb34e9097375e6d1a21885fa3910b1b2fb2eda900808e091ec2b2"
   },
   "portable_node_win_x64": {
     "version": "24.24.0",
     "sha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
     "license_sha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6"
-  }
+  },
+  "optional_web_system_packages": [
+    "nginx",
+    "novnc",
+    "tigervnc-standalone-server",
+    "websockify",
+    "x11-utils",
+    "xauth"
+  ]
 }
