@@ -1,6 +1,12 @@
-# Bender Recipe Studio
+# Bender Recipe Studio — Monsieur Cuisine Smart
 
 Ricettario self-hosted e open source per Monsieur Cuisine Smart. Importa una ricetta da ChatGPT in JSON, da testo, Markdown o da un URL che espone schema.org Recipe. Modifica ingredienti e passaggi, adatta le quantità per porzione e genera la lista della spesa. Il caricatore trasferisce le ricette private nel tuo account Lidl e le rilegge per verificarle.
+
+## Home Assistant: direct recipe delivery to Monsieur Cuisine Smart
+
+**Experimental community extension:** send guided recipes directly from Home Assistant to your Monsieur Cuisine Smart account, attach a JPEG cover and publish privately in Italian. The local workflow has been verified against the cloud API; the public installer still needs a clean-install test. No remote cooking activation. Based on the MIT-licensed [MrVain74/ha-monsieur-cuisine](https://github.com/MrVain74/ha-monsieur-cuisine).
+
+[Installation, examples and limitations (English)](docs/home-assistant.md#direct-private-recipe-delivery-experimental) · [Extension installer](integrations/home-assistant/install_monsieur_cuisine_it.py)
 
 ## Avvio
 
